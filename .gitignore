@@ -1,0 +1,12 @@
+# .NET
+**/bin/
+**/obj/
+
+# Node / React
+**/node_modules/
+**/dist/
+
+# Sistema / Editores
+.DS_Store
+Thumbs.db
+.vs/
