@@ -43,7 +43,7 @@ public class ProjectsController : ControllerBase
         });
     }
 
-    // GET /api/projects/{code}/summary -> Endpoint integrable para otros proyectos por código (ej: PRJ-CORE-01)
+    // Endpoint integrable para otros proyectos por código (ej: PRJ-CORE-01)
     [HttpGet("{code}/summary")]
     public IActionResult GetSummaryByCode(string code)
     {
@@ -55,7 +55,7 @@ public class ProjectsController : ControllerBase
         return Ok(_metricsService.BuildSummary(project));
     }
 
-    // POST /api/projects/{id:guid}/tasks -> Agrega una actividad y devuelve el nuevo resumen
+    // Agrega una actividad y devuelve el nuevo resumen
     [HttpPost("{id:guid}/tasks")]
     public IActionResult AddTask(Guid id, [FromBody] CreateTaskRequest request)
     {
@@ -81,7 +81,7 @@ public class ProjectsController : ControllerBase
         });
     }
 
-    // POST /api/projects/{id:guid}/notes -> Agrega una nota de seguimiento
+    //  Agrega una nota de seguimiento
     [HttpPost("{id:guid}/notes")]
     public IActionResult AddNote(Guid id, [FromBody] CreateNoteRequest request)
     {
@@ -99,7 +99,29 @@ public class ProjectsController : ControllerBase
         return Ok(project.Notes);
     }
 
-    // POST /api/projects/{id:guid}/links -> Vincula con otro proyecto de la organización
+    [HttpPatch("{id:guid}/tasks/{taskId:guid}")]
+    public IActionResult UpdateTaskProgress(Guid id, Guid taskId, [FromBody] UpdateTaskRequest request)
+    {
+        var project = ProjectsStore.FirstOrDefault(p => p.Id == id);
+        if (project is null) return NotFound(new { message = "Proyecto no encontrado." });
+
+        var task = project.Tasks.FirstOrDefault(t => t.Id == taskId);
+        if (task is null) return NotFound(new { message = "Actividad no encontrada." });
+
+        task.CompletionPercentage = Math.Clamp(request.CompletionPercentage, 0, 100);
+        task.Status = request.Status;
+
+        return Ok(new
+        {
+            Task = task,
+            Summary = _metricsService.BuildSummary(project)
+        });
+    }
+    public record UpdateTaskRequest(
+        TaskStatusItem Status,
+        int CompletionPercentage
+    );
+    // Vincula con otro proyecto de la organización
     [HttpPost("{id:guid}/links")]
     public IActionResult AddLinkedProject(Guid id, [FromBody] CreateLinkRequest request)
     {
@@ -115,6 +137,55 @@ public class ProjectsController : ControllerBase
 
         project.LinkedProjects.Add(link);
         return Ok(project.LinkedProjects);
+    }
+
+    // POST /api/projects -> Crea un nuevo proyecto
+    [HttpPost]
+    public IActionResult CreateProject([FromBody] CreateProjectRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Code) || string.IsNullOrWhiteSpace(request.Name))
+            return BadRequest(new { message = "El código y el nombre son obligatorios." });
+
+        var code = request.Code.Trim().ToUpperInvariant();
+        if (ProjectsStore.Any(p => string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase)))
+            return Conflict(new { message = $"Ya existe un proyecto con código '{code}'." });
+
+        var project = new Project
+        {
+            Code = code,
+            Name = request.Name.Trim(),
+            Description = request.Description?.Trim() ?? string.Empty,
+            Status = ProjectStatus.Planned,
+            TargetEndDate = request.TargetEndDate,
+            DailyTeamCapacityHours = request.DailyTeamCapacityHours > 0 ? request.DailyTeamCapacityHours : 8.0
+        };
+
+        ProjectsStore.Add(project);
+
+        return CreatedAtAction(nameof(GetById), new { id = project.Id }, _metricsService.BuildSummary(project));
+    }
+
+    // POST /api/projects/{id:guid}/members -> Agrega un integrante al proyecto
+    [HttpPost("{id:guid}/members")]
+    public IActionResult AddMember(Guid id, [FromBody] CreateMemberRequest request)
+    {
+        var project = ProjectsStore.FirstOrDefault(p => p.Id == id);
+        if (project is null) return NotFound(new { message = "Proyecto no encontrado." });
+
+        var member = new ProjectMember
+        {
+            FullName = request.FullName.Trim(),
+            Role = request.Role.Trim(),
+            DailyHoursAllocation = Math.Max(0.5, request.DailyHoursAllocation)
+        };
+
+        project.Members.Add(member);
+
+        return Ok(new
+        {
+            Member = member,
+            Summary = _metricsService.BuildSummary(project)
+        });
     }
 
     private static List<Project> SeedProjects() => new()
@@ -163,4 +234,18 @@ public record CreateLinkRequest(
     string TargetProjectCode,
     string RelationType,
     string? EndpointOrReference
+);
+
+public record CreateProjectRequest(
+    string Code,
+    string Name,
+    string? Description,
+    DateTime? TargetEndDate,
+    double DailyTeamCapacityHours = 8.0
+);
+
+public record CreateMemberRequest(
+    string FullName,
+    string Role,
+    double DailyHoursAllocation
 );
