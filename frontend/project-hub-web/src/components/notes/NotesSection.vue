@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import type { ProjectNote } from "../types/project";
+import type { ProjectNote } from "../../types/project";
 
 defineProps<{
   notes: ProjectNote[];

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ProjectDetailResponse } from "../types/project.ts";
-import MembersAndLinksPanel from "../seleccionado/MembersAndLinksPanel.vue";
-import NotesSection from "../formularios/NotesSection.vue";
-import TasksSection from "../formularios/TasksSection.vue";
+import type { ProjectDetailResponse } from "../../types/project";
+import MembersAndLinksPanel from "../team/MembersAndLinksPanel.vue";
+import NotesSection from "../notes/NotesSection.vue";
+import TasksSection from "../tasks/TasksSection.vue";
 
 defineProps<{
   detail: ProjectDetailResponse;

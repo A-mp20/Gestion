@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted } from "vue";
-import CreateProjectForm from "./components/CreateProjectForm.vue";
-import ProjectDetailView from "./metricas/ProjectDetailView.vue";
-import ProjectSummaryCard from "./components/ProjectSummaryCard.vue";
+import CreateProjectForm from "./components/projects/CreateProjectForm.vue";
+import ProjectDetailView from "./components/projects/ProjectDetailView.vue";
+import ProjectSummaryCard from "./components/projects/ProjectSummaryCard.vue";
 import { useProjects } from "./composables/useProjects";
 
 const {

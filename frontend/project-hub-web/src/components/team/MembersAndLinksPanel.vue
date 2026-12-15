@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import type { LinkedProject, ProjectMember } from "../types/project";
+import type { LinkedProject, ProjectMember } from "../../types/project";
 
 defineProps<{
   members: ProjectMember[];

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import type { TaskItem } from "../types/project";
+import type { TaskItem } from "../../types/project";
 
 defineProps<{
   tasks: TaskItem[];

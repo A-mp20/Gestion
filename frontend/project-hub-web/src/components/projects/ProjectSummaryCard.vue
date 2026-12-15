@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ProjectSummary } from "../types/project";
-import { formatDate } from "../utils/formatters";
+import type { ProjectSummary } from "../../types/project";
+import { formatDate } from "../../utils/formatters";
 
 defineProps<{
   item: ProjectSummary;
